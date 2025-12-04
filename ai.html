@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>AI Danger Detector</title>
+
+<!-- โหลด Tensorflow.js + โมเดล AI coco-ssd -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.8.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+
+<style>
+body { font-family: sans-serif; }
+#cam { width: 300px; border: 2px solid black; }
+</style>
+</head>
+<body>
+
+<h3>ระบบ AI ตรวจจับวัตถุอันตราย</h3>
+<img id="cam">
+
+<script>
+let cam = document.getElementById("cam");
+
+// ดึงภาพจาก ESP32-CAM
+cam.src = "http://192.168.4.1";
+
+// รายการวัตถุที่ถือว่าอันตราย
+let dangerList = [
+  "knife",
+  "gun",
+  "scissors",
+  "bottle",
+  "hammer"
+];
+
+// URL สำหรับให้กล้องทำเสียงเตือน
+let beepURL = "http://192.168.4.1/beep";
+
+// โหลดโมเดล AI
+(async () => {
+  const model = await cocoSsd.load();
+  console.log("AI พร้อมทำงาน");
+
+  setInterval(async () => {
+
+    // ตรวจจับจากภาพกล้อง
+    const predictions = await model.detect(cam);
+
+    // ถ้าพบวัตถุอันตราย → ส่งคำสั่ง beep
+    predictions.forEach(p => {
+      if (dangerList.includes(p.class)) {
+        fetch(beepURL);   // สั่งให้กล้องดัง
+        console.log("พบอันตราย:", p.class);
+      }
+    });
+
+  }, 700); // ประมวลผลทุก 0.7 วินาที
+})();
+</script>
+
+</body>
+</html>
